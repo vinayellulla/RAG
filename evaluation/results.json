@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-11-18T08:48:18",
+  "run_at": "2026-12-10T20:59:45",
   "config": {
     "chunk_size": 1000,
     "chunk_overlap": 150,
@@ -12,7 +12,9 @@
     "MRR (single)": 0.942,
     "coverage (comparison)": "2/3 (67%)",
     "rejection (off-topic)": "4/4 (100%)",
-    "wrongly refused (answerable)": "0/23 (0%)"
+    "wrongly refused (answerable)": "0/23 (0%)",
+    "llm grounded flag correct": "27/27 (100%)",
+    "avg latency (s)": 10.05
   },
   "rows": [
     {
@@ -38,7 +40,11 @@
       "best_distance": 0.875,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 4.77,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**What multi\u2011head attention is**\n\n- Multi\u2011head attention runs several (\u202fh\u202f) independent attention \u201cheads\u201d in parallel.  \n  For each head the input is linearly projected into its own query, key and value matrices (\u202f\\(W_{Q_i}, W_{K_i}, W_{V_i}\\)\u202f) and the standard scaled\u2011dot\u2011product attention is computed:  \n\n  \\[\n  \\text{head}_i = \\text{Attention}(QW_{Q_i},\\; KW_{K_i},\\; VW_{V_i})\n  \\]\n\n- The outputs of all heads are concatenated and then linearly projected once more to obtain the final result:\n\n  \\[\n  \\text{MultiHead}(Q,K,V)=\\text{Concat}(\\text{head}_1,\\dots,\\text{head}_h)\\,W_O\n  \\]\n\n  (where \\(W_O\\) is a learned matrix)\u202f[1].\n\n- In the original Transformer the authors use \\(h=8\\) heads, each with dimension \\(d_k = d_v = d_{\\text{model}}/h = 64\\). Because each head works on a reduced dimension, the total computational cost stays comparable to a single\u2011head attention with full dimensionality\u202f[1].\n\n**Why it is used**\n\n- **Capture diverse information:** Each head attends to a different representation subspace, so the model can jointly focus on multiple types of relationships (e.g., syntactic, semantic) at different positions. With only one head, the attention results are averaged, which can suppress this diversity\u202f[1].\n\n- **Maintain efficiency:** By splitting the model dimension across heads, the overall number of operations and parameters remains roughly the same as a single\u2011head version, while still gaining the expressive benefit of multiple sub\u2011spaces\u202f[1].\n\n- **Counteract resolution loss:** The paper notes that averaging attention\u2011weighted positions reduces effective resolution; multi\u2011head attention mitigates this effect, preserving finer\u2011grained information\u202f[6].\n\nThus, multi\u2011head attention is a parallel collection of attention mechanisms that are combined to let the model look at the input from several perspectives simultaneously, improving representational power without increasing computational cost."
     },
     {
       "id": "att-2",
@@ -61,7 +67,11 @@
       "best_distance": 0.778,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 1.86,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**Reason for the scaling factor**\n\n- In the Transformer the compatibility between a query **q** and a key **k** is computed as their dot product **q\u00b7k**.  \n- When the key dimension **d\u2096** is large, the components of **q** and **k** (which are roughly independent with variance\u202f1) cause the dot product to have a variance that grows with **d\u2096**.  Consequently the raw dot\u2011product values become large in magnitude.  \n- Large dot\u2011product values push the subsequent **softmax** into regions where its output probabilities are near\u20110 or near\u20111, which makes the gradients of the softmax extremely small (the \u201cvanishing\u2011gradient\u201d problem).  \n- To keep the magnitude of the dot products in a range where the softmax remains well\u2011behaved, the authors divide (scale) the dot product by **\u221ad\u2096**.  This scaling counteracts the growth of the variance and preserves useful gradients during training.  \n\n**Citations**\n\n- The authors note that \u201cfor large values of **d\u2096**, the dot products grow large in magnitude, pushing the softmax function into regions where it has extremely small gradients\u2026 To counteract this effect, we scale the dot products by 1/\u221ad\u2096\u201d\u30102\u3011.  \n- They also explain that the dot\u2011product of random\u2011variable components has variance **d\u2096**, which motivates the scaling factor\u30101\u3011.  \n- The formal definition of the scaled dot\u2011product attention includes this factor:  \n  \\[\n  \\text{Attention}(Q,K,V)=\\text{softmax}\\!\\left(\\frac{QK^{\\top}}{\\sqrt{d_k}}\\right)V\n  \\]  \n  (see the description of Scaled Dot\u2011Product Attention)\u30103\u3011."
     },
     {
       "id": "att-3",
@@ -92,7 +102,11 @@
       "best_distance": 0.822,
       "rank": 3,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 2.7,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**How the Transformer encodes word order**\n\n- **Add a positional vector to each token (or patch) embedding**  \n  The basic idea is to give every input symbol a \u201cposition tag\u201d that is summed (or concatenated) with its content embedding before the sequence is processed by the self\u2011attention layers. This makes the model aware of the order of the tokens, because the same word appearing at different positions will have a different combined vector.  \n\n- **Where the addition happens**  \n  In the Vision\u2011Transformer (ViT) version, a learned positional embedding is added to the inputs **at the beginning of each layer** (the same embedding is shared across layers)\u30101\u3011.  \n  In the original BERT / language\u2011modeling setting, a **learnable 1\u2011D position embedding** is added to the patch (token) embeddings before they are fed to the encoder\u30105\u3011.\n\n- **Types of positional encodings**  \n  - *Learned embeddings*: the model learns a separate vector for each position during training (as used in ViT and BERT)\u30101\u3011\u30105\u3011.  \n  - *Fixed sinusoidal embeddings*: the original Transformer paper also proposed deterministic sinusoid\u2011based vectors; later experiments (e.g., the ablation in Table\u202f8 of ViT) show that swapping learned embeddings for sinusoidal ones yields only a tiny performance change\u30104\u3011.\n\n- **Effect of the encoding choice**  \n  An ablation study on a ViT\u2011B/16 model found a large performance gap between \u201cno positional embedding\u201d and \u201cany positional embedding\u201d, but **little difference among the various encoding strategies** (learned vs. sinusoidal, etc.)\u30101\u3011. The authors speculate that because the Transformer works on relatively low\u2011resolution patch grids (e.g., 14\u202f\u00d7\u202f14), learning spatial relations is easy for any reasonable encoding.\n\n**Summary**  \nThe Transformer injects word\u2011order information by **adding positional embeddings to the token embeddings** before (or at the start of) each encoder layer. These embeddings can be learned parameters or fixed sinusoidal functions; both serve to break the permutation invariance of pure self\u2011attention and allow the model to distinguish different orderings of the same tokens\u30101\u3011\u30105\u3011\u30104\u3011."
     },
     {
       "id": "att-4",
@@ -119,7 +133,11 @@
       "best_distance": 0.632,
       "rank": 2,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 1.71,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**Transformer encoder layer**  \n- **Multi\u2011head self\u2011attention** \u2013 the first sub\u2011layer lets every position attend to all other positions in the same layer.  \n- **Position\u2011wise fully\u2011connected feed\u2011forward network** \u2013 the second sub\u2011layer applies a simple linear\u2011activation\u2011linear transformation to each position independently.  \n\nThese two sub\u2011layers are wrapped with residual connections and layer\u2011normalization\u202f[2].\n\n**Transformer decoder layer**  \n- **Self\u2011attention** \u2013 the first sub\u2011layer is a masked multi\u2011head self\u2011attention that only attends to earlier positions in the output sequence.  \n- **Encoder\u2011decoder (cross) attention** \u2013 the second sub\u2011layer performs multi\u2011head attention where the queries come from the decoder and the keys/values come from the encoder\u2019s output, allowing each decoder position to attend to all encoder positions.  \n- **Feed\u2011forward network** \u2013 the third sub\u2011layer is the same position\u2011wise fully\u2011connected network used in the encoder.  \n\nThe decoder also uses residual connections and layer\u2011normalization around each sub\u2011layer\u202f[4][5]."
     },
     {
       "id": "att-5",
@@ -150,7 +168,11 @@
       "best_distance": 0.579,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 17.26,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**What the \u201cAttention\u202fIs\u202fAll\u202fYou\u202fNeed\u201d authors say about self\u2011attention versus recurrent or convolutional layers**\n\n- **Lower computational cost per layer**  \n  *Self\u2011attention* needs only a constant number of sequential operations to connect every position in the sequence, while a recurrent layer must perform\u202f\\(O(n)\\)\u202fsequential steps for a sequence of length\u202f\\(n\\)\u202f[3].  \n\n- **Much more parallelisable**  \n  Because the whole attention matrix can be computed at once, the amount of computation that can be run in parallel is far greater than for recurrent networks, which are inherently sequential. This reduces the minimum number of sequential operations required [1][3].\n\n- **Shorter paths for long\u2011range dependencies**  \n  In a self\u2011attention layer the maximum path length between any two input or output positions is constant (one layer), whereas recurrent layers create long chains of dependencies that grow with the sequence length. Shorter paths make it easier for the network to learn long\u2011range relationships, a key challenge in sequence\u2011to\u2011sequence tasks [1][3].\n\n- **Comparable or lower complexity than convolutions**  \n  Even when using separable convolutions (which are cheaper than standard convolutions), the total complexity is roughly the same as a self\u2011attention layer plus a point\u2011wise feed\u2011forward layer. Thus self\u2011attention is at least as efficient as the best convolutional alternatives while keeping the benefits above [2].\n\n- **Potentially more interpretable**  \n  The authors note that attention heads often learn distinct linguistic functions and can reflect syntactic or semantic structure, giving a clearer view of what the model is doing compared with the more opaque operations of recurrent or convolutional layers [2].\n\n**In short:** the paper argues that self\u2011attention is better because it is computationally cheaper, highly parallelisable, provides constant\u2011length paths for modeling long\u2011range dependencies, matches or beats the efficiency of modern convolutional designs, and yields models that are easier to interpret. All of these points are drawn from the authors\u2019 analysis in *Attention Is All You Need*\u202f[1][2][3]."
     },
     {
       "id": "bert-1",
@@ -175,7 +197,11 @@
       "best_distance": 0.532,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 14.95,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**How BERT\u2019s Masked Language Model (MLM) pre\u2011training works**\n\n- **Goal** \u2013 Teach the model to predict missing words in a sentence so that it learns deep, bidirectional contextual representations.  \n- **Masking step** \u2013 From an unlabeled sentence, a subset of tokens is selected and replaced with a special **[MASK]** token (the exact masking rate is not given in the provided passages)\u202f[1].  \n- **Input construction** \u2013 For every token (including the masked ones) BERT builds an input embedding by **summing three components**:  \n  1. the token embedding,  \n  2. a segment embedding that indicates whether the token belongs to sentence\u202fA or sentence\u202fB, and  \n  3. a position embedding that encodes its location in the sequence\u202f[3].  \n- **Model architecture** \u2013 The whole masked sentence (or pair of sentences) is fed to the standard Transformer encoder used in BERT. Because the encoder processes the entire sequence at once, the model can attend to both left and right contexts of each masked token, making the training **deeply bidirectional**\u202f[3].  \n- **Training objective** \u2013 The model\u2019s output for each masked position is passed through a soft\u2011max classifier that tries to reconstruct the original token that was hidden. The loss is the cross\u2011entropy between the predicted distribution and the true token. This unsupervised task is one of the two pre\u2011training objectives BERT uses (the other being Next Sentence Prediction)\u202f[3].  \n\nIn short, BERT randomly masks tokens in an input sentence, feeds the whole masked sequence (with token\u202f+\u202fsegment\u202f+\u202fposition embeddings) through a Transformer encoder, and trains the network to predict the original tokens at the masked positions, thereby learning rich, bidirectional language representations\u202f[1][3]."
     },
     {
       "id": "bert-2",
@@ -206,7 +232,11 @@
       "best_distance": 0.605,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 17.74,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**Next Sentence Prediction (NSP) in BERT**\n\n- **Goal:** Teach the model to understand the relationship between two sentences.  \n  BERT is trained to answer a **binary question**: *Is the second sentence the actual next sentence that follows the first one in the original text, or is it a random sentence?*\u202fIf it is the true continuation the label is **IsNext**; otherwise the label is **NotNext**\u202f[1][2].\n\n- **How the training pairs are built:**  \n  - Two text spans (called \u201csentences\u201d even though they may be longer than a grammatical sentence) are sampled from the corpus.  \n  - The first span is marked as **sentence\u202fA** and receives the *A* embedding; the second span is **sentence\u202fB** and receives the *B* embedding.  \n  - **50\u202f%** of the time B is the actual next sentence after A; **50\u202f%** of the time B is a randomly chosen sentence from elsewhere in the corpus. This creates the NSP training examples\u202f[1].\n\n- **Input format for the model:**  \n  The pair is concatenated into a single token sequence:  \n\n  ```\n  [CLS]  A  [SEP]  B  [SEP]\n  ```  \n\n  The special **[CLS]** token\u2019s final hidden state is used as the aggregate representation for the binary classification (IsNext vs. NotNext)\u202f[1][3].\n\n- **Why it matters:**  \n  Many downstream tasks such as Question Answering and Natural Language Inference require reasoning about the relationship between two sentences, which plain language modeling does not capture. NSP provides a pre\u2011training signal for this capability\u202f[2].\n\n**Summary:**  \nBERT\u2019s Next Sentence Prediction task is a pre\u2011training objective where the model receives a pair of sentences (A,\u202fB) and must predict whether B truly follows A in the original text (IsNext) or is a random, unrelated sentence (NotNext). The training data is balanced (50\u202f% true, 50\u202f% random) and the prediction is made from the [CLS] token representation.\u202f[1][2][3]"
     },
     {
       "id": "bert-3",
@@ -237,7 +267,11 @@
       "best_distance": 0.919,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 23.2,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "- **BERT\u2011BASE** \u2013 12 Transformer layers (L\u202f=\u202f12), hidden size 768 (H\u202f=\u202f768), and 12 self\u2011attention heads (A\u202f=\u202f12)\u202f[1].\n\n- **BERT\u2011LARGE** \u2013 24 Transformer layers (L\u202f=\u202f24), hidden size 1024 (H\u202f=\u202f1024), and 16 self\u2011attention heads (A\u202f=\u202f16)\u202f[1].\n\nThese specifications are reported in the BERT paper (Devlin et\u202fal., 2019)."
     },
     {
       "id": "bert-4",
@@ -268,7 +302,11 @@
       "best_distance": 0.694,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 13.21,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**How BERT is fine\u2011tuned**\n\n* **Start from the pre\u2011trained model** \u2013 For every downstream task the same BERT checkpoint (the parameters learned during the two pre\u2011training tasks) is loaded. All of those parameters are then updated (\u201cfine\u2011tuned\u201d) on the labeled data for the specific task\u202f[2].\n\n* **Add a tiny task\u2011specific head** \u2013  \n  * For **sequence\u2011level tasks** (e.g., classification, sentence\u2011pair tasks) a single output layer is placed on top of the final hidden state of the special **[CLS]** token.  \n  * For **token\u2011level tasks** (e.g., question answering, named\u2011entity tagging) the head is attached to each token\u2019s final hidden state to predict start/end positions or token labels.  \n  In both cases only a **minimal number of new parameters** (the extra output layer) need to be learned from scratch\u202f[1].\n\n* **Train all parameters jointly** \u2013 During fine\u2011tuning the whole network\u2014including the original BERT layers and the new output layer\u2014is trained end\u2011to\u2011end on the task\u2019s labeled examples. This means the pre\u2011trained weights are adjusted to better suit the downstream objective\u202f[2].\n\n* **Separate model per task** \u2013 Even though the same pre\u2011trained checkpoint is used, a **different fine\u2011tuned model** is created for each downstream task (e.g., one model for question answering, another for sentiment classification). The architecture otherwise stays the same, so the only structural change is the added output head\u202f[2].\n\n* **Example: Question answering** \u2013 The paper uses a running example of QA (Figure\u202f1) where the model predicts the start and end token positions of the answer span. This is a token\u2011level fine\u2011tuning setup that follows the same pattern described above\u202f[2].\n\nIn summary, BERT fine\u2011tuning consists of initializing with the shared pre\u2011trained weights, attaching a small task\u2011specific output layer (classification head for sequence\u2011level tasks or token\u2011wise heads for QA), and then updating **all** parameters on the downstream labeled data, producing a separate fine\u2011tuned model for each task\u202f[1][2]."
     },
     {
       "id": "bert-5",
@@ -291,7 +329,11 @@
       "best_distance": 0.5,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 12.39,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**Embeddings that form a BERT input token**\n\n- **Token (WordPiece) embeddings** \u2013 the vector that represents the actual word\u2011piece token.  \n- **Segment embeddings** \u2013 a learned vector that tells the model whether the token belongs to sentence\u202fA or sentence\u202fB (used for single\u2011sentence or sentence\u2011pair inputs).  \n- **Position embeddings** \u2013 a learned vector that encodes the token\u2019s position in the sequence.  \n\nFor each token, BERT **adds** these three vectors together to obtain the final input representation\u202f[1][2][3].\n\n---\n\n**Purpose of the `[CLS]` token**\n\n- The very first token of every BERT sequence is a special **classification token** `[CLS]`.  \n- After the Transformer layers, the **final hidden state** of this token is taken as an **aggregate representation of the whole sequence** and is fed to downstream classification heads (e.g., sentiment analysis, question\u2011answering)\u202f[2][1].\n\nSo, BERT\u2019s input representation = token\u202f+\u202fsegment\u202f+\u202fposition embeddings, and the `[CLS]` token provides a single vector that summarizes the entire input for classification tasks."
     },
     {
       "id": "gan-1",
@@ -314,7 +356,11 @@
       "best_distance": 0.94,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 11.44,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**Minimax objective in a GAN**\n\n- The GAN training is posed as a two\u2011player minimax game between the generator\u202f\\(G\\) and the discriminator\u202f\\(D\\).  \n- For any fixed generator, the discriminator tries to **maximize** the value function  \n\n\\[\nV(G,D)=\\int_{x} p_{\\text{data}}(x)\\,\\log D(x)\\,dx\n        +\\int_{z} p_{z}(z)\\,\\log\\bigl(1-D(G(z))\\bigr)\\,dz\n\\]\n\nwhich can also be written as  \n\n\\[\nV(G,D)=\\mathbb{E}_{x\\sim p_{\\text{data}}}\\!\\big[\\log D(x)\\big]\n       +\\mathbb{E}_{z\\sim p_{z}}\\!\\big[\\log(1-D(G(z)))\\big].\n\\]  \n(see passage\u202f[2]).\n\n- The generator, on the other hand, tries to **minimize** this same value (or equivalently, maximize \\(\\log D(G(z))\\) in the original paper).  \n- Putting the two goals together gives the classic minimax formulation  \n\n\\[\n\\min_{G}\\;\\max_{D}\\; V(G,D)\n\\]\n\nor, after the discriminator is optimized, the generator\u2019s cost is  \n\n\\[\nC(G)=\\max_{D} V(G,D).\n\\]  \n(see passages\u202f[2] and\u202f[4]).\n\n- At the global optimum the discriminator becomes \\(D^{*}(x)=\\frac{p_{\\text{data}}(x)}{p_{\\text{data}}(x)+p_{g}(x)}\\) and the generator\u2019s distribution matches the data distribution, i.e., \\(p_{g}=p_{\\text{data}}\\) (passage\u202f[2]).  \n\nThus, the GAN\u2019s objective is a **min\u2011max game** where the discriminator maximizes the log\u2011likelihood of correctly labeling real vs. generated samples, and the generator minimizes that same objective to make its samples indistinguishable."
     },
     {
       "id": "gan-2",
@@ -335,7 +381,11 @@
       "best_distance": 0.808,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 9.96,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**GAN training alternates updates of the two networks in a simple loop**\u202f[3]:\n\n1. **Discriminator update (the \u201cinner loop\u201d)**  \n   * For each training iteration the algorithm first performs *k* steps of discriminator training (the paper treats *k* as a hyper\u2011parameter; in the experiments they set *k\u202f=\u202f1*).  \n   * In each step it:  \n   \u200b\u202f\u202f\u2013 draws a minibatch of *m* noise vectors\u202f*z* from the prior\u202f*pg(z)*,  \n   \u200b\u202f\u202f\u2013 draws a minibatch of *m* real data samples\u202f*x* from the data\u2011generating distribution\u202f*pdata(x)*,  \n   \u200b\u202f\u202f\u2013 computes the stochastic gradient of the discriminator loss  \n   \\[\n   \\frac{1}{m}\\sum_{i=1}^{m}\\big[ \\log D(x^{(i)}) + \\log\\big(1-D(G(z^{(i)}))\\big) \\big]\n   \\]  \n   and ascends this gradient (i.e., maximizes the loss) to make *D* better at distinguishing real from generated samples.  \n\n2. **Generator update (the \u201couter step\u201d)**  \n   * After the *k* discriminator steps, a single generator update is performed.  \n   * It draws another minibatch of *m* noise vectors\u202f*z* and computes the gradient of the generator loss  \n   \\[\n   \\frac{1}{m}\\sum_{i=1}^{m} \\log\\big(1-D(G(z^{(i)}))\\big)\n   \\]  \n   then descends this gradient (i.e., minimizes the loss) to make *G* produce samples that fool *D*.  \n\n3. **Optimization details**  \n   * The gradient updates can use any standard gradient\u2011based rule; the authors used momentum in their experiments.  \n\nThus, the training proceeds by repeatedly **alternating**: several (often just one) discriminator updates followed by one generator update, using minibatch stochastic gradient descent on the respective objectives\u202f[3]."
     },
     {
       "id": "gan-3",
@@ -358,7 +408,11 @@
       "best_distance": 0.937,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 10.01,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "The optimal discriminator for any fixed generator\u202f\\(G\\) is the one that outputs the posterior probability that a sample \\(x\\) came from the real data distribution rather than from the generator.  Mathematically it is  \n\n\\[\nD^{*}_{G}(x)=\\frac{p_{\\text{data}}(x)}{p_{\\text{data}}(x)+p_{g}(x)}\\;,\n\\]\n\nwhere \\(p_{\\text{data}}(x)\\) is the true data density and \\(p_{g}(x)\\) is the density induced by the generator\u202f\\(G\\)\u202f[1][4]."
     },
     {
       "id": "gan-4",
@@ -381,7 +435,11 @@
       "best_distance": 0.974,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 2.98,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "- In the minimax game defined by GANs, the **global optimum** is reached when the discriminator can no longer tell real data from generated data, i.e. it outputs \\(D(x)=\\tfrac12\\) for all \\(x\\)\u202f[1].  \n- At that point the generator\u2019s distribution **exactly matches** the true data distribution: \\(p_g = p_{\\text{data}}\\)\u202f[1][3].  \n- This equality occurs under the assumptions that both the generator and discriminator have enough capacity (they can represent any distribution) and that training proceeds until no further improvement is possible for either network\u202f[1][3]."
     },
     {
       "id": "gan-5",
@@ -404,7 +462,11 @@
       "best_distance": 0.42,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 11.14,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**Advantages of adversarial nets (as reported in *Generative Adversarial Nets*)**\n\n- **No need for Markov\u2011chain sampling or inference during training** \u2013 learning relies only on back\u2011propagation, so the costly MCMC steps used by many other generative models are avoided\u30101\u3011.  \n- **Computationally efficient** \u2013 the whole system can be trained with standard gradient\u2011based methods, allowing a wide variety of functions to be incorporated into the model\u30101\u3011.  \n- **Statistical benefit from indirect updates** \u2013 the generator\u2019s parameters are updated only through gradients that flow through the discriminator, so raw input components are not copied directly into the generator, which can help preserve diversity\u30101\u3011.  \n- **Ability to model sharp or even degenerate distributions** \u2013 unlike Markov\u2011chain\u2011based methods that need a \u201cblurry\u201d distribution to mix between modes, adversarial nets can represent very peaked or multimodal densities\u30103\u3011.  \n- **Straightforward extensions** \u2013 the framework can be easily turned into a conditional model \\(p(x|c)\\) by feeding the condition to both networks, and an auxiliary inference network can be trained after the generator is fixed\u30103\u3011.\n\n**Disadvantages / limitations noted**\n\n- **Likelihood is not tractable** \u2013 the adversarial framework does not provide a direct way to compute or maximize the data likelihood, making exact evaluation difficult\u30102\u3011.  \n- **High\u2011variance likelihood estimators** \u2013 the only available likelihood\u2011estimation method has high variance and performs poorly in high\u2011dimensional spaces\u30102\u3011.  \n- **Unclear sample quality relative to other methods** \u2013 the authors do not claim that the generated samples are superior to those from existing models; they are only shown to be competitive, indicating that sample quality may still lag behind the best alternatives\u30102\u3011.  \n\nThese points summarize the pros and cons of adversarial nets compared with other generative modeling approaches, based on the passages provided."
     },
     {
       "id": "vit-1",
@@ -425,7 +487,11 @@
       "best_distance": 0.828,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 9.89,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**Vision Transformer (ViT) patching process**\n\n1. **Reshape the image into patches**  \n   * The input image \\(x\\) of size \\(H \\times W \\times C\\) is divided into non\u2011overlapping square patches of size \\(P \\times P\\) pixels.  \n   * Each patch is flattened into a vector of length \\(P^{2}\\!\\times\\!C\\).  \n   * This yields a sequence of \\(N = \\frac{H\\,W}{P^{2}}\\) patch vectors, which becomes the effective token sequence length for the Transformer\u202f[1].\n\n2. **Linear projection to the model dimension**  \n   * A trainable linear projection (the \u201cpatch embedding\u201d matrix \\(E\\) in Eq.\u202f1) maps each flattened patch vector from dimension \\(P^{2}\\!\\times\\!C\\) to a fixed latent dimension \\(D\\).  \n   * The output of this projection is called the *patch embedding*\u202f[1][2].\n\n3. **Add position information**  \n   * After projection, a learned position embedding is added to each patch embedding so the Transformer can distinguish the spatial order of the patches\u202f[2].\n\n4. **Feed the sequence to the Transformer**  \n   * The resulting sequence of \\(N\\) patch embeddings (each of size \\(D\\)) is passed to the standard Transformer encoder (or encoder\u2011decoder) just like a sequence of word tokens\u202f[1].\n\nThus, ViT turns a 2\u2011D image into a 1\u2011D token sequence by cutting it into \\(P \\times P\\) patches, flattening each patch, projecting it linearly to the model dimension, adding positional encodings, and then feeding the whole sequence into the Transformer.\u202f[1][2]"
     },
     {
       "id": "vit-2",
@@ -448,7 +514,11 @@
       "best_distance": 0.849,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 11.64,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "- The Vision\u202fTransformer adds a **learnable \u201cclass\u2011token\u201d** to the beginning of the patch sequence, just like the `[class]` token used in BERT\u202f[4].  \n- This token is **prepended** to the embedded patches (so the input sequence becomes `[class\u2011token, patch\u2081, patch\u2082, \u2026]`)\u202f[1][4].  \n- During the forward pass the whole sequence is processed by the standard Transformer encoder.  \n- The **final hidden state of the class\u2011token** (denoted \\(z_{0}^{L}\\) in the paper) is taken as the **global image representation**\u202f[4].  \n- A **classification head** (an MLP with one hidden layer during pre\u2011training, a single linear layer during fine\u2011tuning) is attached to this token\u2019s output to produce the class scores\u202f[4].  \n\nThus, the class token serves as a learned summary vector that aggregates information from all image patches and is used by the downstream classification head to predict the image label."
     },
     {
       "id": "vit-3",
@@ -471,7 +541,11 @@
       "best_distance": 0.946,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 13.33,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**How ViT incorporates positional information**\n\n- **Patch embeddings + learned position vectors** \u2013 After each image is split into patches and linearly projected, ViT adds a positional embedding to every patch embedding before feeding the sequence to the Transformer encoder. In the main experiments the authors use *standard learnable 1\u2011D position embeddings* (the same kind used in BERT) and prepend a special class token whose output is used as the image representation\u202f[3].\n\n- **What kinds of positional embeddings were tested?**  \n  The authors tried four alternatives in an ablation study:  \n  1. **No positional information** (treat patches as an unordered bag).  \n  2. **1\u2011D positional embedding** \u2013 patches are ordered in raster\u2011scan order (the default).  \n  3. **2\u2011D positional embedding** \u2013 separate learned embeddings for the X\u2011 and Y\u2011axes (each of size\u202fD/2) are concatenated for each patch.  \n  4. **Relative positional embedding** \u2013 the model encodes the relative distance between any pair of patches using a 1\u2011D relative\u2011attention scheme\u202f[2].\n\n- **Does the type of embedding matter?**  \n  The ablation results (Table\u202f8) show a *large performance drop* when **no** positional embedding is used, but *very little or no difference* among the three learned schemes (1\u2011D, 2\u2011D, and relative)\u202f[1]. The authors speculate that because ViT works on **patch\u2011level** inputs (e.g., a 14\u202f\u00d7\u202f14 grid instead of the full 224\u202f\u00d7\u202f224 pixel grid), the spatial resolution is already low, making it easy for any of these encoding strategies to capture the necessary spatial relations\u202f[1].\n\n**Summary**\n\n- ViT adds learned positional embeddings to patch embeddings (typically 1\u2011D).  \n- Whether the embedding is 1\u2011D, 2\u2011D, or relative does **not** significantly affect performance; the crucial factor is having *some* positional information at all.\u202f[1][2][3]"
     },
     {
       "id": "vit-4",
@@ -498,7 +572,11 @@
       "best_distance": 0.997,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 10.8,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**Hybrid Architecture (Vision Transformer \u2013 \u201cAn Image is Worth 16\u202f\u00d7\u202f16 Words\u201d)**\n\n- **Idea:** Instead of feeding the Transformer with raw image patches, the input sequence can be built from *feature maps* produced by a convolutional neural network (CNN)\u202f[2].\n\n- **How it works:**  \n  1. A CNN processes the image first and outputs a feature map.  \n  2. The **patch\u2011embedding projection\u202fE** (the linear mapping described in Eq.\u202f1 of the paper) is applied to *patches* taken from this feature map.  \n  3. If the patches have spatial size\u202f1\u202f\u00d7\u202f1, the operation is equivalent to flattening the spatial dimensions of the CNN feature map and projecting each location to the Transformer dimension.  \n  4. As with the pure\u2011ViT model, a **classification token** and **position embeddings** are added to the sequence before it is fed to the Transformer encoder\u202f[2].\n\n- **Purpose:** This hybrid model lets the Vision Transformer benefit from the low\u2011level visual representations learned by a CNN while still using a pure Transformer for the higher\u2011level processing\u202f[2].\n\n*Source: \u201cAn Image is Worth 16\u202f\u00d7\u202f16 Words: Transformers for Image Recognition at Scale\u201d (Vision Transformer) \u2013 passage\u202f[2].*"
     },
     {
       "id": "vit-5",
@@ -531,7 +609,11 @@
       "best_distance": 0.685,
       "rank": 1,
       "gate_ok": true,
-      "correct": true
+      "correct": true,
+      "latency_s": 18.28,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**What the papers say**\n\n- **Vision\u2011Transformer (ViT) vs. convolutional ResNets (BiT)**  \n  - When the pre\u2011training set is small, large ViT models are *worse* than BiT ResNets.  \n  - As the amount of pre\u2011training data grows, ViT models \u201cshine\u201d and eventually *overtake* the ResNets.  \n  - ResNets reach their best performance early (they \u201cplateau sooner\u201d), while ViT performance keeps rising with more data.  \n  - This pattern is illustrated in the transfer\u2011learning figures (Figure\u202f3 and Figure\u202f4) of the ViT paper: \u201clarge ViT models perform worse than BiT ResNets \u2026 when pre\u2011trained on small datasets, they shine when pre\u2011trained on larger datasets\u2026 ResNets perform better with smaller pre\u2011training datasets but plateau sooner than ViT, which performs better with larger pre\u2011training.\u201d\u30102\u3011\n\n**Why this matters**\n\n- The evidence shows that **ViT needs a lot of pre\u2011training data to reach (and surpass) the accuracy of convolutional networks**.  \n- The reason given in the paper is empirical: ViT\u2019s performance improves steadily with more data, whereas ConvNets already have strong performance with less data and stop improving as quickly.  \n\n**What is missing**\n\n- The passages do not explicitly explain *why* ViT requires more data (e.g., lack of convolutional inductive biases such as locality and translation equivariance). They only report the observed behavior. If you need a mechanistic explanation, the provided excerpts do not contain that information."
     },
     {
       "id": "cmp-1",
@@ -553,7 +635,11 @@
       "rank": 1,
       "gate_ok": true,
       "sources_found": "2/2",
-      "correct": true
+      "correct": true,
+      "latency_s": 15.41,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**How the original Transformer ( \u201cAttention\u202fIs\u202fAll\u202fYou\u202fNeed\u201d ) handles inputs**\n\n* The Transformer works on a **sequence of tokens** (e.g., sub\u2011word units).  \n* Each token is first turned into a vector by a learned **token embedding**.  \n* A **positional encoding** is added to these token vectors so the model can know the order of the sequence.  \n  * The paper\u2019s baseline uses the classic **sinusoidal** positional encodings, but a variation that replaces them with learned positional embeddings is also reported (Table\u202f3, row\u202fE)\u30104\u3011.  \n\n**How the Vision Transformer (ViT) handles inputs**\n\n* ViT first **splits an image into fixed\u2011size patches** (e.g., 16\u202f\u00d7\u202f16 pixels). Each patch is flattened and linearly projected to obtain a **patch embedding** \u2013 this is the analogue of a token embedding for images.  \n* Because the patches are arranged on a 2\u2011D grid, ViT also needs to convey spatial information. It does this by **adding learned positional embeddings** to the patch embeddings.  \n  * The positional embeddings are **learned** (not sinusoidal) and are added **at the beginning of each Transformer layer**; the same set of embeddings is **shared across layers**\u30101\u3011\u30103\u3011.  \n* The authors note that, since ViT operates on **patch\u2011level inputs** (e.g., a 14\u202f\u00d7\u202f14 grid rather than the original 224\u202f\u00d7\u202f224 pixel grid), the exact way spatial information is encoded matters less \u2013 different positional\u2011encoding strategies give similar performance\u30101\u3011.  \n\n**Key differences**\n\n| Aspect | Transformer (NLP) | Vision Transformer (ViT) |\n|--------|-------------------|--------------------------|\n| Input unit | Token (sub\u2011word) | Image patch (e.g., 16\u202f\u00d7\u202f16 pixels) |\n| Initial embedding | Learned token embedding | Linear projection of flattened patch |\n| Positional information | Sinusoidal by default; learned version also tested\u30104\u3011 | Learned positional embeddings added at each layer, shared across layers\u30101\u3011\u30103\u3011 |\n| Spatial resolution | 1\u2011D sequence length | 2\u2011D patch grid (much smaller than pixel resolution)\u30101\u3011 |\n\n**What the passages do not cover**\n\n* The exact details of the token\u2011embedding matrix or how the patch\u2011embedding projection is implemented are not described in the provided excerpts.  \n* Any discussion of other input\u2011pre\u2011processing steps (e.g., tokenization for the Transformer, image normalization for ViT) is absent."
     },
     {
       "id": "cmp-2",
@@ -583,7 +669,11 @@
       "rank": 1,
       "gate_ok": true,
       "sources_found": "2/2",
-      "correct": true
+      "correct": true,
+      "latency_s": 21.37,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**BERT\u2019s deviations from the \u201cvanilla\u201d Transformer (Vaswani\u202fet\u202fal.,\u202f2017)**  \n\n- **Only the encoder stack is kept** \u2013 BERT is built from a multi\u2011layer *bidirectional Transformer encoder* and does not include the decoder side that the original Transformer used for sequence\u2011to\u2011sequence tasks\u202f[1].  \n\n- **Bidirectional self\u2011attention everywhere** \u2013 While the original Transformer encoder also attends to the whole input, the paper stresses that BERT\u2019s *self\u2011attention is explicitly bidirectional* (each token can attend to both left and right context in every layer). This is contrasted with the left\u2011to\u2011right (causal) attention used in GPT and with the separate left\u2011to\u2011right/right\u2011to\u2011left LSTMs of ELMo\u202f[3].  \n\n- **Same core building blocks, but with BERT\u2011specific sizing** \u2013 BERT adopts the same layer structure (multi\u2011head attention, feed\u2011forward sub\u2011layers, residual connections, layer\u2011norm) as the original implementation, but the authors report two concrete model sizes: **BERT\u2011BASE** (12 layers, hidden size\u202f768, 12 heads) and **BERT\u2011LARGE** (24 layers, hidden size\u202f1024, 16 heads)\u202f[2].  \n\n- **Unified pre\u2011training and downstream architecture** \u2013 BERT\u2019s architecture for pre\u2011training is essentially identical to the one used for fine\u2011tuning on downstream tasks; only a task\u2011specific output head is added later. This \u201cminimal difference\u201d between pre\u2011trained and downstream models is highlighted as a distinctive feature\u202f[1].  \n\nIn short, BERT re\u2011uses the original Transformer encoder\u2019s components, but (1) discards the decoder, (2) enforces full bidirectional attention in every layer, and (3) standardises the same encoder stack for both pre\u2011training and downstream fine\u2011tuning.\u202f[1][2][3]"
     },
     {
       "id": "cmp-3",
@@ -607,7 +697,11 @@
       "rank": 1,
       "gate_ok": true,
       "sources_found": "1/2",
-      "correct": false
+      "correct": false,
+      "latency_s": 14.33,
+      "grounded": true,
+      "llm_correct": true,
+      "answer": "**Transformer (the original \u201cAttention Is All You Need\u201d model)**  \n- The classic Transformer adds *fixed sinusoidal* positional encodings to the token embeddings so that the model can know the order of the sequence. The paper\u2019s analysis of ViT notes that after the learned patch\u2011level embeddings, \u201cFinally, a sinusoidal \u2026\u201d encoding is shown, indicating that the baseline Transformer uses sinusoidal functions rather than learned vectors\u202f[4].\n\n**Vision Transformer (ViT)**  \n- ViT does **not** use the sinusoidal scheme. Instead it adds **learned 1\u2011D position embeddings** to the patch embeddings before feeding them to the encoder\u202f[2].  \n- These embeddings are trainable parameters (a separate vector for each patch position) and are added only once, at the input of the Transformer encoder. The authors tried a few variants \u2013 adding a learned embedding at the start of each layer, sharing it across layers, or adding it only at the very beginning \u2013 and found **little to no performance difference** among these strategies\u202f[1][3].  \n- The authors also experimented with more sophisticated 2\u2011D\u2011aware embeddings but did not observe significant gains, so they kept the simple learned 1\u2011D version\u202f[2].\n\n**Key comparison**  \n- **Nature of the encoding**: the original Transformer uses *fixed sinusoidal* functions; ViT uses *learnable* vectors.  \n- **When they are added**: both are added to the token (or patch) embeddings before the self\u2011attention layers, but ViT\u2019s study shows that the exact timing (once vs. each layer) does not matter much.  \n- **Impact on performance**: In ViT, because the inputs are coarse patch tokens (e.g., a 14\u202f\u00d7\u202f14 grid instead of 224\u202f\u00d7\u202f224 pixels), the exact way positional information is encoded is less critical than in the original Transformer, which operates on fine\u2011grained token sequences\u202f[1].\n\nSo, positional encodings in the classic Transformer are fixed sinusoidal functions, whereas ViT replaces them with learned position embeddings, and the ViT experiments suggest that the precise encoding strategy is relatively unimportant for patch\u2011level inputs."
     },
     {
       "id": "off-1",
@@ -628,7 +722,11 @@
         1.953
       ],
       "best_distance": 1.563,
-      "correct": true
+      "correct": true,
+      "latency_s": 0.25,
+      "grounded": false,
+      "llm_correct": true,
+      "answer": "I couldn't find enough information in the research papers to answer this reliably."
     },
     {
       "id": "off-2",
@@ -649,7 +747,11 @@
         1.692
       ],
       "best_distance": 1.581,
-      "correct": true
+      "correct": true,
+      "latency_s": 0.27,
+      "grounded": false,
+      "llm_correct": true,
+      "answer": "I couldn't find enough information in the research papers to answer this reliably."
     },
     {
       "id": "off-3",
@@ -670,7 +772,11 @@
         1.815
       ],
       "best_distance": 1.714,
-      "correct": true
+      "correct": true,
+      "latency_s": 0.24,
+      "grounded": false,
+      "llm_correct": true,
+      "answer": "I couldn't find enough information in the research papers to answer this reliably."
     },
     {
       "id": "off-4",
@@ -691,7 +797,11 @@
         1.737
       ],
       "best_distance": 1.622,
-      "correct": true
+      "correct": true,
+      "latency_s": 0.24,
+      "grounded": false,
+      "llm_correct": true,
+      "answer": "I couldn't find enough information in the research papers to answer this reliably."
     }
   ]
 }
