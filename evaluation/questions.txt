@@ -1,0 +1,4 @@
+“What is multi-head attention?”	Attention Is All You Need
+“How does BERT use masked language modeling?”	BERT
+“What are the generator and discriminator objectives?”	GAN paper
+“How does ViT split an image into patches?”	ViT paper

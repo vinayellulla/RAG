@@ -48,12 +48,9 @@ LLM_PROVIDER = os.getenv("LLM_PROVIDER", "groq")
 LLM_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", 0.0))  # 0 = most factual
 LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", 60))
-
 if CHUNK_OVERLAP>CHUNK_SIZE:
     raise ValueError(
         f"chunk overlap {CHUNK_OVERLAP} is greater than {CHUNK_SIZE} it should be less than that"
     )
-
-
 
 # print("Hello Error in the east ")

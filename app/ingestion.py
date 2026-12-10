@@ -90,7 +90,7 @@ def build_vector_store(chunks: list[Document]) -> Chroma:
         documents=chunks,
         embedding=get_embeddings(),
         collection_name=COLLECTION_NAME,
-        persist_directory=str(CHROMA_DIR),
+        persist_directory=str(CHROMA_DIR)
     )
 
 

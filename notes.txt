@@ -1,0 +1,32 @@
+Recall@K – Did we retrieve the relevant documents?
+
+
+
+MRR (Mean Reciprocal Rank) – How high did the first relevant document appear?
+
+
+
+Relevance threshold – Should the retrieved context be allowed to reach the LLM?
+
+top 1 = This measures how often the correct document appears at the first position in the retrieved results.
+
+wrongly refused  = This metric checks how often your RAG system incorrectly refuses to answer questions that actually have answers in your documents.
+rejection = This measures how successfully your RAG system identifies and rejects questions unrelated to your knowledge base.
+
+coverage = This measures how successfully your retrieval system retrieves the expected information for comparison questions.
+
+Metric	What it measures	Better result
+hit@k	Correct document found in top k	Higher
+top-1	Correct document ranked first	Higher
+MRR	Average reciprocal rank	Higher
+Coverage	Successful comparison retrieval	Higher
+Rejection	Correctly rejects off-topic questions	Higher
+Wrongly refused	Incorrectly refuses answerable questions	Lower
+
+
+If I were prioritizing these resources for your AI Engineer preparation, I'd choose these five:
+1. Stanford Information Retrieval textbook.
+2. RAGAS research paper.
+3. Ragas official documentation.
+4. RAGChecker research paper.
+5. OpenTelemetry metrics documentation.

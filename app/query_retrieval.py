@@ -19,7 +19,7 @@ def main() -> None:
     print(f"\nQuery: {query}\n")
 
     for rank, (doc, distance) in enumerate(results,start=1):
-        source = doc.metadata.get("filename","unkown")
+        source = doc.metadata.get("filename","unknown")
         page = doc.metadata.get("page","?")
         text=doc.page_content.replace("\n"," ")
         if len(text)>PREVIEW_CHARS:
