@@ -102,9 +102,9 @@ Results (top-k 5, chunk 1000/150, threshold 1.2, margin 0.6):
 
 | Metric | Result |
 |---|---|
-| Right paper in top-k (single-paper questions) | 20/20 |
-| Right paper ranked first | 18/20 |
-| Mean reciprocal rank | 0.942 |
+| Hit@K: right paper in the top-k chunks (single-paper questions) | 20/20 |
+| Top-1: right paper ranked first | 18/20 |
+| MRR: mean reciprocal rank | 0.942 |
 | Both papers retrieved (comparison questions) | 2/3 |
 | Off-topic questions rejected | 4/4 |
 | Answerable questions wrongly refused | 0/23 |
@@ -114,6 +114,71 @@ Results (top-k 5, chunk 1000/150, threshold 1.2, margin 0.6):
 **What improved.** The first baseline covered both papers on only 1 of 3 comparison questions. A question naming two papers becomes one blended query, so the search favours one paper. Searching each paper separately and widening the margin to 0.6 raised this to 2/3 without changing any single-paper or rejection result.
 
 **What this does not measure.** The evaluation checks which paper was retrieved and whether the `grounded` flag is right. It does not check page numbers or whether the answer text is correct, and 27 questions is a small set.
+
+## Retrieval metrics explained
+
+The language model only sees what retrieval hands it, and the prompt tells it to answer from those passages alone. If the right passage is missing, the best outcome is the fallback message and the worst is a confident answer built from the wrong passages. So retrieval is measured on its own, before judging the generated text. That also makes a bad answer easy to trace to the stage that caused it.
+
+**How a question is scored.** The search returns chunks ordered best first (smallest distance). For each single-paper question, `rank` is the position of the **first chunk that comes from the expected paper** (matched by a keyword in the PDF filename). `rank = 1` means the best chunk was from the right paper. `rank = 3` means the first two chunks came from other papers. If the expected paper never appears, there is no rank. The three metrics below are all computed from this one number, on the 20 single-paper questions.
+
+### Hit@K
+
+**What it is.** The share of questions where the expected paper appears anywhere in the K chunks returned. K is `TOP_K` (5 by default). When several papers match, balanced search can return up to twice that.
+
+```
+Hit@K = questions where the expected paper was retrieved / total questions
+```
+
+**Why it matters.** It measures whether the evidence reached the model at all. A miss means the model cannot cite the correct source, however good the prompt is. It is the minimum requirement for retrieval, and a low value tells you to fix chunking, the embedding model or K before touching anything else.
+
+**How we used it.** Our result is **20/20 (100%)**. It is the PASS/FAIL line printed for every question in `evaluation/evaluate.py`. It also served as a safety check while tuning: every change to the retrieval settings (`SOURCE_MARGIN` from 0.3 to 0.6, per-paper search) had to keep Hit@K at 100% on single-paper questions.
+
+**Limit.** It ignores position. A hit at rank 1 and a hit at rank 5 count the same.
+
+### Top-1
+
+**What it is.** The share of questions where the **very first** chunk is from the expected paper.
+
+```
+Top-1 = questions with rank = 1 / total questions
+```
+
+**Why it matters.** It is the strictest check. It matters when few chunks are shown to the user or the model, and because users tend to trust the first source listed. With `top_k = 1`, Top-1 and Hit@K would be the same number.
+
+**How we used it.** Our result is **18/20 (90%)**. The two misses were `att-4` (the right paper at rank 2) and `att-3` (rank 3, a question about positional encodings). Both were still retrieved, so those questions could still be answered. They show where ranking could improve, which Hit@K alone hides.
+
+### MRR (Mean Reciprocal Rank)
+
+**What it is.** The average of `1 / rank` over all questions, where `rank` is the position of the first correct chunk. A question with no correct chunk scores 0. A perfect system scores 1.0.
+
+```
+MRR = (1 / N) × sum of (1 / rank_i)
+```
+
+**Why it matters.** It is one number that rewards putting the right evidence higher up. It is sensitive to small ranking changes that Hit@K cannot see, since rank 2 and rank 5 both count as hits but score 0.5 and 0.2. That makes it a good number for comparing experiments such as chunk sizes, thresholds or embedding models.
+
+**How we used it.** Our result is **0.942**. Worked out from the evaluation:
+
+| Questions | Rank | Score each | Total |
+|---|---|---|---|
+| 18 questions | 1 | 1.000 | 18.000 |
+| `att-4` | 2 | 0.500 | 0.500 |
+| `att-3` | 3 | 0.333 | 0.333 |
+| **Sum / 20 questions** | | | **18.833 / 20 = 0.942** |
+
+When we widened `SOURCE_MARGIN` to fix comparison questions, MRR stayed at 0.942. That showed the change did not hurt ranking on single-paper questions.
+
+### How the three relate
+
+| Metric | Question it answers | Strictness | Our result |
+|---|---|---|---|
+| Hit@K | Was the right paper retrieved at all? | Lenient | 20/20 (100%) |
+| Top-1 | Was it the first result? | Strict | 18/20 (90%) |
+| MRR | How high did it rank on average? | Rank-sensitive | 0.942 |
+
+For the same run, Top-1 ≤ MRR ≤ Hit@K always holds, and our numbers (0.90 ≤ 0.942 ≤ 1.00) follow it. Comparison questions are scored separately (both papers retrieved), as are off-topic questions (rejected) and the `grounded` flag from the full chain.
+
+**Limits of these numbers.** They check the right *paper*, not the right page or chunk. Twenty questions is a small set, and each question moves a percentage by 5 points, so 100% here does not guarantee the same result on new questions. They also say nothing about whether the generated answer is correct.
 
 ## Tests
 

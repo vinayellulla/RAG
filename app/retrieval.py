@@ -18,6 +18,7 @@ from app.config import (
     SOURCE_MARGIN,
     TOP_K,
 )
+
 from app.ingestion import get_embeddings
 
 
@@ -104,3 +105,5 @@ def search(query: str, k: int = TOP_K) -> list[tuple[Document, float]]:
     if BALANCED_RETRIEVAL:
         return search_balanced(query, k=k)
     return search_basic(query, k=k)
+
+
